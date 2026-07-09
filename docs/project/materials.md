@@ -42,6 +42,7 @@
 | Сервис | Назначение |
 |--------|------------|
 | `core` | Шлюз — все запросы приходят через core |
+| `storage` | Все данные: материалы, блоки, черновики, шаблоны, темы. Materials не имеет своей БД |
 | AI API (routerai.ru) | Генерация текста, диаграмм, изображений; интерактивный агент |
 
 ## API-эндпоинты
@@ -91,31 +92,11 @@
 | `POST` | `/api/materials/ai/diagram` | AI-генерация диаграммы/схемы | `materials-api.md` |
 | `POST` | `/api/materials/<id>/ai/chat` | Интерактивный AI-агент | `materials-api.md` |
 
-## Модели данных
-
-| Модель | Таблица | Назначение | Спецификация |
-|--------|---------|------------|-------------|
-| `Material` | `materials` | Учебный материал | `materials-model.md` |
-| `Block` | `blocks` | Блок контента внутри материала | `materials-model.md` |
-| `Draft` | `drafts` | Черновая заметка | `materials-model.md` |
-| `Template` | `templates` | CSS-шаблон верстки для формата материала | `materials-model.md` |
-| `Topic` | `topics` | Тематическая группировка | `materials-model.md` |
-| `Course` | `courses` | Курс / пособие / учебный план | `materials-model.md` |
-| `CourseItem` | `course_items` | Элемент курса (материал + секция + порядок) | `materials-model.md` |
-
-## Конфигурация (.env)
-
-| Переменная | Тип | По умолчанию | Описание |
-|------------|-----|-------------|----------|
-| `MATERIALS_PORT` | int | `2101` | Порт сервиса |
-| `MATERIALS_DB_PATH` | str | `instance/materials.db` | Путь к файлу SQLite |
-| `AI_API_KEY` | str | — | Ключ API routerai.ru |
-| `AI_API_URL` | str | `https://routerai.ru/api/v1` | Базовый URL AI API |
-| `AI_TEXT_MODEL` | str | `gpt-4o` | Модель для текста |
-| `AI_IMAGE_MODEL` | str | `dall-e-3` | Модель для изображений/диаграмм |
-| `AI_AGENT_MODEL` | str | `gpt-4o` | Модель для интерактивного агента |
+> Модели данных (Material, Block, Draft, Template, Topic) физически хранятся в storage. Спецификации полей — в `materials-model.md`. Materials-сервис не имеет своей БД и не управляет миграциями (см. ADR-001, ADR-002).
 
 ## Бизнес-логика
+
+Все CRUD-операции с данными materials-сервис выполняет через storage API (`/api/storage/data/<entity>`). Бизнес-правила (например, «нельзя удалить тему с материалами») реализованы в materials-сервисе перед вызовом storage.
 
 ### Блоковая структура материала
 
@@ -179,6 +160,7 @@
 
 ## Ограничения
 
+- Materials-сервис stateless: не имеет своей БД, все данные через storage.
 - Максимум 200 блоков на материал.
 - Максимум 50 черновиков на материал.
 - Максимум 200 материалов в курсе.

@@ -1,6 +1,6 @@
-# Спецификация модуля storage (Хранение файлов)
+# Спецификация модуля storage (Хранение данных и файлов)
 
-> Загрузка, скачивание, версионирование и категоризация файлов студенческих работ и учебных материалов.
+> Центральный слой данных: единая БД, миграции, CRUD API для всех сущностей, файловое хранилище.
 
 ## Метаданные
 
@@ -12,112 +12,109 @@
 
 ## Назначение
 
-Централизованное файловое хранилище для системы. Принимает файлы от преподавателя и студентов, хранит их на диске с метаданными в БД, отдает на скачивание. Поддерживает версионирование (при обновлении файла старая версия сохраняется) и категоризацию (привязка к контексту: работа студента, учебный материал, временный файл).
+Единственный сервис, владеющий базой данных. Все остальные сервисы (core, materials, checker, grades) — stateless, читают/пишут данные только через storage. Storage также управляет файловым хранилищем (загрузка, скачивание, версионирование) и миграциями БД (Alembic).
 
 ## Ключевые сущности
 
-| Сущность | Назначение |
-|----------|------------|
-| `StoredFile` | Файл в хранилище: метаданные (имя, тип, размер, MIME), путь на диске, категория |
-| `FileVersion` | Версия файла: при повторной загрузке с тем же `group_key` создается новая версия |
-| `Category` | Категория/контекст файла (справочник): работа студента, материал, временный |
+Storage владеет **всеми** моделями данных приложения:
+
+| Сущность | Таблица | Принадлежность | Спецификация |
+|----------|---------|---------------|-------------|
+| `User` | `users` | core | `core-model-user.md` |
+| `Material` | `materials` | materials | `materials-model.md` |
+| `Block` | `blocks` | materials | `materials-model.md` |
+| `Draft` | `drafts` | materials | `materials-model.md` |
+| `Template` | `templates` | materials | `materials-model.md` |
+| `Topic` | `topics` | materials | `materials-model.md` |
+| `StoredFile` | `stored_files` | storage | `storage-model.md` |
+| `FileVersion` | `file_versions` | storage | `storage-model.md` |
+
+> Модели Course, CourseItem, Assessment, Submission, GradeEntry и др. добавляются в следующих фазах.
 
 ## Зависимости
 
 | Сервис | Назначение |
 |--------|------------|
-| `core` | Шлюз — все запросы приходят через core |
+| — | Storage не зависит от других сервисов. Запускается первым. |
 
-> Модуль не зависит от других сервисов. Другие сервисы (`checker`, `materials`) вызывают storage для загрузки/скачивания.
+> Все остальные сервисы зависят от storage: core, materials, checker, grades.
 
-## API-эндпоинты
+## API: данные (data)
 
-| Метод | Путь | Описание | Спецификация |
-|-------|------|----------|-------------|
-| `POST` | `/api/storage/upload` | Загрузка одного или нескольких файлов | `storage-api.md` |
-| `GET` | `/api/storage/files` | Список файлов с фильтрацией | `storage-api.md` |
-| `GET` | `/api/storage/files/<id>` | Метаданные файла | `storage-api.md` |
-| `GET` | `/api/storage/files/<id>/download` | Скачать файл | `storage-api.md` |
-| `DELETE` | `/api/storage/files/<id>` | Удалить файл | `storage-api.md` |
-| | | | |
-| `GET` | `/api/storage/files/<id>/versions` | История версий файла | `storage-api.md` |
-| `POST` | `/api/storage/files/<id>/versions` | Загрузить новую версию | `storage-api.md` |
-| `GET` | `/api/storage/files/<id>/versions/<vid>` | Метаданные версии | `storage-api.md` |
-| `GET` | `/api/storage/files/<id>/versions/<vid>/download` | Скачать конкретную версию | `storage-api.md` |
-| | | | |
-| `GET` | `/api/storage/categories` | Список категорий | `storage-api.md` |
-| `GET` | `/api/storage/stats` | Статистика хранилища | `storage-api.md` |
+Каждая сущность имеет стандартный набор CRUD-эндпоинтов в пространстве `/api/storage/data/`. Спецификация: `storage-api.md`.
 
-## Модели данных
+| Метод | Путь | Описание |
+|-------|------|----------|
+| `GET` | `/api/storage/data/<entity>` | Список с фильтрами и пагинацией |
+| `POST` | `/api/storage/data/<entity>` | Создание записи |
+| `GET` | `/api/storage/data/<entity>/<id>` | Получение по ID |
+| `PUT` | `/api/storage/data/<entity>/<id>` | Обновление |
+| `DELETE` | `/api/storage/data/<entity>/<id>` | Удаление |
 
-| Модель | Таблица | Назначение | Спецификация |
-|--------|---------|------------|-------------|
-| `StoredFile` | `stored_files` | Метаданные хранимого файла | `storage-model.md` |
-| `FileVersion` | `file_versions` | Версия файла | `storage-model.md` |
+Специальные эндпоинты (бизнес-логика хранения, не generic CRUD):
+- `PUT /api/storage/data/materials/<mid>/blocks/reorder` — перестановка блоков
+- `POST /api/storage/data/materials/<mid>/blocks` — блоки вложены в материал
+- `GET /api/storage/data/materials/<mid>/blocks` — блоки материала
+- `GET/POST/PUT/DELETE /api/storage/data/materials/<mid>/drafts` — черновики
+- `GET /api/storage/data/topics?flat=false` — иерархия тем
+
+## API: файлы (files)
+
+Файловые эндпоинты в пространстве `/api/storage/files/`. Спецификация: `storage-api.md`.
+
+| Метод | Путь | Описание |
+|-------|------|----------|
+| `POST` | `/api/storage/files/upload` | Загрузка файлов |
+| `GET` | `/api/storage/files` | Список с фильтрами |
+| `GET` | `/api/storage/files/<id>` | Метаданные |
+| `GET` | `/api/storage/files/<id>/download` | Скачивание |
+| `DELETE` | `/api/storage/files/<id>` | Мягкое удаление |
+| `GET/POST` | `/api/storage/files/<id>/versions` | Версионирование |
+| `GET` | `/api/storage/categories` | Категории файлов |
+| `GET` | `/api/storage/stats` | Статистика хранилища |
 
 ## Конфигурация (.env)
 
 | Переменная | Тип | По умолчанию | Описание |
 |------------|-----|-------------|----------|
 | `STORAGE_PORT` | int | `2103` | Порт сервиса |
-| `STORAGE_DB_PATH` | str | `instance/storage.db` | Путь к файлу SQLite |
-| `STORAGE_UPLOAD_DIR` | str | `uploads/` | Директория для хранения файлов |
-| `STORAGE_MAX_FILE_SIZE` | int | `104857600` | Макс. размер одного файла (байт, по умолчанию 100 МБ) |
-| `STORAGE_MAX_UPLOAD_SIZE` | int | `209715200` | Макс. суммарный размер за одну загрузку (байт, 200 МБ) |
+| `DATABASE_URL` | str | `sqlite:///instance/teacher.db` | Единая БД для всего приложения |
+| `STORAGE_UPLOAD_DIR` | str | `uploads/` | Директория для файлов |
+| `STORAGE_MAX_FILE_SIZE` | int | `104857600` | Макс. размер файла (100 МБ) |
+| `ADMIN_USERNAME` | str | `admin` | Логин seed-пользователя |
+| `ADMIN_PASSWORD` | str | — | Пароль seed-пользователя |
+
+## Миграции БД
+
+1. Alembic инициализирован в `services/storage/alembic/` (см. ADR-002).
+2. `alembic.ini` читает `DATABASE_URL` из `.env`.
+3. Первая миграция создает все таблицы (User, Material, Block, Draft, Template, Topic, StoredFile, FileVersion).
+4. Docker entrypoint: `alembic upgrade head && python seed.py && flask run`.
+5. Seed-скрипт создает: пользователя, шаблон «Стандартная методичка», тему «Без темы», категории файлов.
 
 ## Бизнес-логика
 
-### Загрузка файлов
+### CRUD данных
 
-1. Файлы принимаются через `multipart/form-data` (поле `files`, массив) или как массив base64-строк в JSON.
-2. Для каждого файла:
-   - Проверяется размер (не более `STORAGE_MAX_FILE_SIZE`).
-   - Проверяется MIME-тип по белому списку.
-   - Генерируется UUID-имя на диске (оригинальное имя сохраняется в метаданных).
-   - Файл сохраняется в `STORAGE_UPLOAD_DIR/<category>/<uuid>.<ext>`.
-   - Создается запись `StoredFile`.
-3. Суммарный размер всех файлов в запросе не более `STORAGE_MAX_UPLOAD_SIZE`.
+1. Storage не реализует бизнес-правила сервисов — только валидацию полей (типы, длина, FK, уникальность).
+2. Бизнес-логика (например, «нельзя удалить тему с материалами») — в вызывающем сервисе.
+3. Storage возвращает стандартные HTTP-коды: 200/201/400/404/409.
 
-### Версионирование
+### Файлы
 
-1. При загрузке файла можно указать `group_key` — строковый идентификатор группы версий.
-2. Если файл с таким же `group_key` уже существует, новая загрузка создает `FileVersion` вместо замены:
-   - Текущий файл становится версией (запись в `file_versions`).
-   - Новый файл становится активной версией (`StoredFile` обновляется).
-3. Скачивание по умолчанию отдает активную (последнюю) версию.
-4. Доступ к старым версиям — через `GET .../versions/<vid>/download`.
+1. Загрузка через `multipart/form-data`, хранение в `STORAGE_UPLOAD_DIR`.
+2. Версионирование через `group_key`.
+3. Мягкое удаление (`deleted_at`).
 
-### Категоризация
+### Межсервисные вызовы
 
-1. Категории — справочник, seed при первом запуске: `submission` (работа студента), `material` (учебный материал), `temp` (временный).
-2. Категория указывается при загрузке. Влияет на поддиректорию хранения.
-3. Допускается загрузка без категории (категория = `null`).
-
-### Скачивание
-
-1. `GET .../download` возвращает файл с заголовками `Content-Type` (из метаданных) и `Content-Disposition: attachment; filename="<оригинальное_имя>"`.
-2. Поддерживается `Range` для частичного скачивания (resume).
-3. Счетчик `download_count` инкрементируется.
-
-### Удаление
-
-1. Мягкое удаление (soft-delete): `deleted_at` проставляется, файл на диске остается.
-2. Физическое удаление с диска — отдельная административная операция (не через API MVP).
-3. В списках удаленные файлы не показываются (фильтр `deleted_at IS NULL`).
-
-### Статистика
-
-`GET /api/storage/stats` возвращает:
-- Общее количество файлов (не удаленных)
-- Суммарный размер
-- Количество по категориям
+- Внутренние сервисы (core, materials) вызывают storage напрямую по HTTP (не через core-шлюз).
+- Адрес: `http://{STORAGE_HOST}:{STORAGE_PORT}`.
+- Токен аутентификации не требуется для внутренних вызовов (сервисы в одной Docker-сети).
 
 ## Ограничения
 
-- Максимальный размер одного файла: 100 МБ (настраивается).
-- Максимальный суммарный размер за одну загрузку: 200 МБ.
-- Разрешенные MIME-типы (белый список): image/*, application/pdf, application/zip, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/x-ipynb+json, text/*.
-- Максимум 50 файлов в одном запросе загрузки.
-- Максимум 100 версий одного файла.
-- Хранение на локальной файловой системе (не S3/minio на MVP).
-- Все эндпоинты проксируются через `core`.
+- Единая БД SQLite для MVP (PostgreSQL позже).
+- Максимальный размер файла: 100 МБ.
+- Максимум 200 блоков на материал, 50 черновиков, 100 версий файла.
+- Все эндпоинты данных также доступны через core-шлюз (`/api/storage/*`).
