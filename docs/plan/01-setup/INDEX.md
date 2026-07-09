@@ -75,11 +75,13 @@
   - `docs/project/checker-model.md` — модели Assessment, AssessmentTask, Submission, Comment, CheckResult
 
 ### 01.09 — Спецификация модуля хранения работ
-- Статус: **Ожидание**
+- Статус: **Выполнено**
 - Роль: writer
 - Действие: Написание спецификации
 - Критерии:
   - `docs/project/storage.md` — загрузка/скачивание, версионирование, категоризация
+  - `docs/project/storage-api.md` — API-эндпоинты (11 endpoints): upload, files, versions, categories, stats
+  - `docs/project/storage-model.md` — модели StoredFile и FileVersion
 
 ### 01.10 — Спецификация модуля учета оценок
 - Статус: **Ожидание**
