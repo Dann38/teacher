@@ -66,11 +66,13 @@
   - `docs/project/materials-model.md` — модели Material и Category
 
 ### 01.08 — Спецификация модуля проверки работ
-- Статус: **Ожидание**
+- Статус: **Выполнено**
 - Роль: writer
 - Действие: Написание спецификации
 - Критерии:
-  - `docs/project/checker.md` — загрузка работ, AI-проверка, результаты
+  - `docs/project/checker.md` — работы-файлы (zip/docx/pdf/ipynb), ручная+AI проверка, связь с materials, двухуровневые баллы
+  - `docs/project/checker-api.md` — API-эндпоинты (19 endpoints): assessments, tasks, submissions, comments, check, tools
+  - `docs/project/checker-model.md` — модели Assessment, AssessmentTask, Submission, Comment, CheckResult
 
 ### 01.09 — Спецификация модуля хранения работ
 - Статус: **Ожидание**

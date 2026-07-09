@@ -19,6 +19,8 @@
 | `materials.md` | Учебные материалы | Утверждён |
 | `materials-api.md` | API учебных материалов | Утверждён |
 | `materials-model.md` | Модели: Material, Block, Draft, Template, Topic, Course, CourseItem | Утверждён |
-| `checker.md` | Проверка работ | Ожидание |
+| `checker.md` | Проверка работ | Утверждён |
+| `checker-api.md` | API проверки работ | Утверждён |
+| `checker-model.md` | Модели: Assessment, AssessmentTask, Submission, Comment, CheckResult | Утверждён |
 | `storage.md` | Хранение работ | Ожидание |
 | `grades.md` | Учет оценок | Ожидание |
