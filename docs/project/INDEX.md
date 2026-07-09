@@ -16,7 +16,9 @@
 | `core-api-auth.md` | API аутентификации (core) | Утверждён |
 | `core-api-gateway.md` | API шлюз (core) | Утверждён |
 | `core-model-user.md` | Модель User (core) | Утверждён |
-| `materials.md` | Учебные материалы | Ожидание |
+| `materials.md` | Учебные материалы | Утверждён |
+| `materials-api.md` | API учебных материалов | Утверждён |
+| `materials-model.md` | Модели: Material, Block, Draft, Template, Topic, Course, CourseItem | Утверждён |
 | `checker.md` | Проверка работ | Ожидание |
 | `storage.md` | Хранение работ | Ожидание |
 | `grades.md` | Учет оценок | Ожидание |
