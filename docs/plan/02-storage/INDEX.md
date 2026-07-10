@@ -2,7 +2,7 @@
 
 Цель: центральный сервис хранения — единая БД, все модели, Alembic-миграции, CRUD API для данных и файлов.
 
-Статус: **Ожидание**
+Статус: **Выполнено**
 
 Спецификации: `storage.md`, `storage-api.md`, `storage-model.md`, `core-model-user.md`, `materials-model.md`
 ADR: `001-service-architecture.md`, `002-database-migrations.md`
@@ -10,7 +10,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
 ## Задачи
 
 ### 02.01 — Каркас Flask-приложения и Docker
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `storage.md`, `.env.template`, ADR-001
@@ -22,7 +22,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - `docker compose up storage` — приложение отвечает на `/api/storage/health`
 
 ### 02.02 — Все модели данных единым файлом
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-model-user.md`, `materials-model.md`, `storage-model.md`
@@ -40,7 +40,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - `services/storage/database.py` — SQLAlchemy + Flask-Migrate, URL из `DATABASE_URL`
 
 ### 02.03 — Alembic: первая миграция
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: ADR-002
@@ -53,7 +53,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - Docker entrypoint выполняет миграции перед запуском
 
 ### 02.04 — Data API: универсальный CRUD
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `storage-api.md` раздел «Данные»
@@ -69,7 +69,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - Ответы в JSON, обработка ошибок: `{"error": "..."}`
 
 ### 02.05 — File API: загрузка и скачивание
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `storage-api.md` раздел «Файлы»
@@ -89,7 +89,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - Мягкое удаление: файл на диске остается
 
 ### 02.06 — Seed-данные
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `storage.md`, `.env.template`
@@ -102,7 +102,7 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
   - Выполняется после `alembic upgrade head` (entrypoint)
 
 ### 02.07 — Интеграция: проверка API
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Критерии:
