@@ -1,0 +1,17 @@
+services:
+  storage:
+    build:
+      context: ./services/storage
+    ports:
+      - "${STORAGE_PORT:-2103}:2103"
+    volumes:
+      - ./services/storage/instance:/app/instance
+      - ./services/storage/uploads:/app/uploads
+    environment:
+      - FLASK_APP=app
+      - FLASK_ENV=${FLASK_ENV:-development}
+      - STORAGE_PORT=${STORAGE_PORT:-2103}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:///teacher.db}
+      - SECRET_KEY=${SECRET_KEY:-change-me}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin}
