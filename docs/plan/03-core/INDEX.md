@@ -2,7 +2,7 @@
 
 Цель: единая точка входа — Flask-приложение с JWT-аутентификацией и проксированием к materials. Без своей БД — все данные через storage.
 
-Статус: **Ожидание**
+Статус: **Выполнен**
 
 Спецификации: `core-overview.md`, `core-api-auth.md`, `core-api-gateway.md`, `core-model-user.md`
 ADR: `001-service-architecture.md`, `002-database-migrations.md`
@@ -11,74 +11,87 @@ ADR: `001-service-architecture.md`, `002-database-migrations.md`
 ## Задачи
 
 ### 03.01 — Каркас Flask-приложения и Docker
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-overview.md`, `.env.template`
-- Критерии:
-  - `services/core/app.py` — инициализация Flask, загрузка `.env`, health-check `GET /api/health`
-  - `services/core/requirements.txt` — flask, flask-cors, flask-jwt-extended, python-dotenv, requests, bcrypt
-  - `services/core/Dockerfile` — python:3.12-slim, CMD: `flask run --host=0.0.0.0 --port=${CORE_PORT}`
-  - **Нет:** SQLAlchemy, flask-migrate, alembic, models.py, database.py (core stateless)
-  - `docker compose up core` — приложение отвечает на `/api/health`
+- Файлы:
+  - `services/core/app.py` (67 строк) — Flask, CORS, JWTManager, health-check `GET /api/health`
+  - `services/core/requirements.txt` (6 строк) — flask, flask-cors, flask-jwt-extended, python-dotenv, requests, bcrypt
+  - `services/core/Dockerfile` (12 строк) — python:3.12-slim, `CMD flask run --host=0.0.0.0 --port=${CORE_PORT:-2100}`
 
 ### 03.02 — Storage-клиент
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-overview.md`
-- Критерии:
-  - `services/core/storage_client.py` — HTTP-клиент для вызовов storage data API
-  - Методы: `get_users(username)`, `get_user(id)` — обертка над `GET /api/storage/data/users`
-  - Адрес storage из `.env`: `STORAGE_HOST`, `STORAGE_PORT`
-  - Обработка ошибок: таймаут 5 сек, 502 если storage недоступен
+- Файлы:
+  - `services/core/storage_client.py` (28 строк) — HTTP-клиент, методы `get_users(username)`, `get_user(id)`, таймаут 5 сек
+  - `get_users()` передаёт `with_password=1` для получения хеша пароля
 
 ### 03.03 — Эндпоинты аутентификации
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-api-auth.md`, `core-overview.md`
-- Критерии:
-  - `POST /api/auth/login` — вызов `storage_client.get_users(username)`, проверка пароля (bcrypt), возврат access_token (1h) + refresh_token (30d)
-  - `GET /api/auth/me` — извлечение user_id из JWT, вызов `storage_client.get_user(id)`, возврат данных (без password_hash)
-  - `POST /api/auth/refresh` — обновление токенов по refresh_token
-  - Ошибки: 400 (валидация), 401 (неверный логин/пароль/токен), 502 (storage недоступен)
-  - Доступ без токена только к `/api/auth/login`, `/api/auth/refresh`, `/api/health`
+- Файлы:
+  - `services/core/auth.py` (79 строк) — Blueprint `/api/auth` с login, me, refresh
+  - Импорт: `import storage_client` (абсолютный, не относительный)
 
 ### 03.04 — JWT middleware и защита эндпоинтов
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-overview.md`
-- Критерии:
-  - Flask-JWT-Extended настроен: обязательный токен на все `/api/*` кроме auth/health
-  - 401 с `{"error": "unauthorized"}` при отсутствии/невалидности токена
-  - Токен извлекается из `Authorization: Bearer <token>`
+- Файлы:
+  - `services/core/app.py` — `@app.before_request` проверяет JWT на `/api/*` кроме `/api/auth/*` и `/api/health`
+  - 4 JWT error handler'а: все возвращают `{"error": "unauthorized"}, 401`
 
 ### 03.05 — API-шлюз: проксирование запросов
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
 - Контекст: `core-api-gateway.md`
-- Критерии:
-  - `services/core/gateway.py` — универсальная функция проксирования
-  - Маршруты `/api/materials/*` проксируются на materials
-  - `/api/storage/*` — НЕ проксируется наружу (storage — internal only)
-  - Сохраняются: метод, query-параметры, тело, заголовки (кроме Host)
-  - При недоступности сервиса — 502 `{"error": "service_unavailable", "service": "<name>"}`
-  - Адреса сервисов из `.env` (`MATERIALS_HOST`, `MATERIALS_PORT`)
-  - Сервисы не-MVP (checker, grades) → 503
+- Файлы:
+  - `services/core/gateway.py` (74 строки) — Blueprint gateway, универсальная `_proxy()`
+  - `/api/materials/*` → прокси на materials:2101
+  - `/api/checker/*`, `/api/grades/*` → 503 (не MVP)
+  - `/api/storage/*` — нет маршрута (internal only)
 
 ### 03.06 — Docker Compose: интеграция
-- Статус: Ожидание
+- Статус: Выполнено
 - Роль: worker
 - Тип: код
-- Критерии:
-  - `docker-compose.yml` — сервисы `storage` + `core` + `materials` (заглушка), сеть `teacher-net`
-  - Порядок запуска: storage → core (depends_on)
-  - Core: build из `services/core/`, порт `2100:2100`
-  - `docker compose up --build` запускает storage + core, авторизация работает
+- Файлы:
+  - `docker-compose.yml` (51 строка) — сервисы storage + core + materials (заглушка)
+  - Сеть `teacher-net` (bridge)
+  - core depends_on storage
+
+## Dev-notes
+
+### Проблема password_hash
+Storage API (`data_api._model_to_dict`) исключает `password_hash` из ответа по умолчанию. Для аутентификации core нужен хеш пароля.
+
+**Решение:**
+- `storage/data_api.py:34` — `_model_to_dict(instance, include_hash=False)` — флаг управляет выдачей
+- `storage/data_api.py:102` — при `?with_password=1` в `_handle_list` для users передаётся `include_hash=True`
+- `core/storage_client.py:22` — `get_users()` отправляет `with_password=1`
+
+### Импорты
+- `auth.py`: `import storage_client` — абсолютный импорт (относительный не работает при запуске Flask вне пакета)
+- `app.py`: `from auth import auth_bp`, `from gateway import gateway_bp`
 
 ## Результат этапа
+
+| Файл | Строк |
+|------|-------|
+| `services/core/app.py` | 67 |
+| `services/core/auth.py` | 79 |
+| `services/core/gateway.py` | 74 |
+| `services/core/storage_client.py` | 28 |
+| `services/core/requirements.txt` | 6 |
+| `services/core/Dockerfile` | 12 |
+| `docker-compose.yml` | 51 |
+| `services/storage/data_api.py` | изменён (+3 строки) |
 
 Контейнер `core:2100` — stateless. Принимает внешние запросы, аутентифицирует через JWT (пользователи в storage), проксирует `/api/materials/*`. Готов к интеграции с модулем методичек.

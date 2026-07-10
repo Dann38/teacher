@@ -31,10 +31,10 @@ _SEARCHABLE = {
 def _get_model(entity_name):
     return _ENTITY_MAP.get(entity_name)
 
-def _model_to_dict(instance):
+def _model_to_dict(instance, include_hash=False):
     result = {}
     for col in instance.__table__.columns:
-        if col.key == "password_hash":
+        if col.key == "password_hash" and not include_hash:
             continue
         result[col.key] = getattr(instance, col.key)
     return result
@@ -99,6 +99,8 @@ def _handle_list(entity):
                 roots.append(topic_map[t.id])
         return jsonify({"items": roots})
     pagination = _apply_query_params(model.query, model, request.args)
+    if entity == "users" and request.args.get("with_password") == "1":
+        return jsonify({"items": [_model_to_dict(i, include_hash=True) for i in pagination.items], "total": pagination.total, "page": pagination.page, "per_page": pagination.per_page})
     return jsonify({"items": [_model_to_dict(i) for i in pagination.items], "total": pagination.total, "page": pagination.page, "per_page": pagination.per_page})
 
 def _handle_create(entity):

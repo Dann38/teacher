@@ -15,3 +15,37 @@ services:
       - SECRET_KEY=${SECRET_KEY:-change-me}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin}
+    networks:
+      - teacher-net
+
+  core:
+    build:
+      context: ./services/core
+    ports:
+      - "${CORE_PORT:-2100}:2100"
+    depends_on:
+      storage:
+        condition: service_started
+    environment:
+      - FLASK_ENV=${FLASK_ENV:-development}
+      - CORE_PORT=${CORE_PORT:-2100}
+      - SECRET_KEY=${SECRET_KEY:-change-me}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me}
+      - STORAGE_HOST=${STORAGE_HOST:-storage}
+      - STORAGE_PORT=${STORAGE_PORT:-2103}
+      - MATERIALS_HOST=${MATERIALS_HOST:-materials}
+      - MATERIALS_PORT=${MATERIALS_PORT:-2101}
+    networks:
+      - teacher-net
+
+  materials:
+    image: python:3.12-alpine
+    command: python -m http.server 2101
+    ports:
+      - "${MATERIALS_PORT:-2101}:2101"
+    networks:
+      - teacher-net
+
+networks:
+  teacher-net:
+    driver: bridge
